@@ -1,0 +1,9 @@
+# Runtime dependencies (also declared in pyproject.toml for uv).
+fastapi>=0.115.0,<1.0.0
+pydantic-settings>=2.7.0,<3.0.0
+uvicorn[standard]>=0.34.0,<1.0.0
+
+# Development and test dependencies (managed by the uv dev group).
+httpx>=0.28.0,<1.0.0
+pytest>=8.3.0,<9.0.0
+ruff>=0.9.0,<1.0.0
