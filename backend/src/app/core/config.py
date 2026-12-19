@@ -2,6 +2,7 @@
 
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +15,12 @@ class Settings(BaseSettings):
         "Versioned API foundation for the Agentic Appointment Platform."
     )
     environment: str = "development"
+    database_url: SecretStr | None = None
+    database_host: str = "localhost"
+    database_port: int = 5432
+    database_name: str = "appointment_platform"
+    database_username: str | None = None
+    database_password: SecretStr = SecretStr("")
 
     model_config = SettingsConfigDict(
         env_file=".env",

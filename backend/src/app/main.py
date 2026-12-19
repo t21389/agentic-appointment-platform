@@ -6,7 +6,8 @@ from app.api.root import router as root_router
 from app.api.v1.router import api_router
 from app.core.config import Settings, get_settings
 
-# Application Factory 
+
+# Application Factory
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Create and configure the FastAPI application."""
     app_settings = settings or get_settings()
