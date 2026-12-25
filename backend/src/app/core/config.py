@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     database_name: str = "appointment_platform"
     database_username: str | None = None
     database_password: SecretStr = SecretStr("")
+    test_database_url: SecretStr = SecretStr("sqlite+pysqlite:///:memory:")
 
     model_config = SettingsConfigDict(
         env_file=".env",
