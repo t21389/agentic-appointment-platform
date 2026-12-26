@@ -69,6 +69,13 @@ def metadata() -> dict[str, object]:
                             {"name": "status", "type": "token"},
                         ],
                     },
+                    {
+                        "type": "Appointment",
+                        "interaction": [
+                            {"code": "read"},
+                            {"code": "create"},
+                        ],
+                    },
                 ],
             }
         ],

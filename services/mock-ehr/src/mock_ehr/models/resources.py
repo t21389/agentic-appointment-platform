@@ -13,6 +13,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     String,
+    Text,
     UniqueConstraint,
     Uuid,
 )
@@ -170,6 +171,7 @@ class Patient(TimestampMixin, Base):
             "identifier_value",
             name="uq_patient_tenant_identifier",
         ),
+        UniqueConstraint("tenant_id", "id", name="uq_patient_tenant_id_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
@@ -310,6 +312,7 @@ class Slot(TimestampMixin, Base):
             name="fk_slot_schedule_tenant",
         ),
         UniqueConstraint("tenant_id", "fhir_id", name="uq_slot_tenant_fhir_id"),
+        UniqueConstraint("tenant_id", "id", name="uq_slot_tenant_id_id"),
         CheckConstraint("end_at > start_at", name="ck_slot_end_after_start"),
         CheckConstraint(
             "status IN ('busy', 'free', 'busy-unavailable', "
@@ -335,3 +338,120 @@ class Slot(TimestampMixin, Base):
         foreign_keys=[schedule_id],
         primaryjoin="Schedule.id == Slot.schedule_id",
     )
+
+
+class Appointment(TimestampMixin, Base):
+    """FHIR Appointment booking record with immutable slot association."""
+
+    __tablename__ = "appointment"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "patient_id"],
+            ["patient.tenant_id", "patient.id"],
+            name="fk_appointment_patient_tenant",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "practitioner_id"],
+            ["practitioner.tenant_id", "practitioner.id"],
+            name="fk_appointment_practitioner_tenant",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "location_id"],
+            ["location.tenant_id", "location.id"],
+            name="fk_appointment_location_tenant",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "slot_id"],
+            ["slot.tenant_id", "slot.id"],
+            name="fk_appointment_slot_tenant",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenant.id"], name="fk_appointment_tenant"
+        ),
+        UniqueConstraint("tenant_id", "fhir_id", name="uq_appointment_tenant_fhir_id"),
+        UniqueConstraint("tenant_id", "slot_id", name="uq_appointment_tenant_slot"),
+        CheckConstraint("status = 'booked'", name="ck_appointment_status_booked"),
+        CheckConstraint("end_at > start_at", name="ck_appointment_end_after_start"),
+        CheckConstraint("minutes_duration > 0", name="ck_appointment_minutes_positive"),
+        Index("ix_appointment_tenant_patient", "tenant_id", "patient_id"),
+        Index("ix_appointment_tenant_practitioner", "tenant_id", "practitioner_id"),
+        Index("ix_appointment_tenant_start", "tenant_id", "start_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    fhir_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    patient_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    practitioner_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid(as_uuid=True), nullable=False
+    )
+    location_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    slot_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="booked")
+    service_type: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
+    appointment_type: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    reason_code: Mapped[list[dict] | None] = mapped_column(JSON, nullable=True)
+    start_at: Mapped[object] = mapped_column(DateTime(timezone=True), nullable=False)
+    end_at: Mapped[object] = mapped_column(DateTime(timezone=True), nullable=False)
+    minutes_duration: Mapped[int] = mapped_column(nullable=False)
+    comment: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    patient: Mapped[Patient] = relationship(
+        foreign_keys=[patient_id],
+        primaryjoin="and_(Appointment.tenant_id == Patient.tenant_id, "
+        "Appointment.patient_id == Patient.id)",
+        viewonly=True,
+    )
+    practitioner: Mapped[Practitioner] = relationship(
+        foreign_keys=[practitioner_id],
+        primaryjoin="and_(Appointment.tenant_id == Practitioner.tenant_id, "
+        "Appointment.practitioner_id == Practitioner.id)",
+        viewonly=True,
+    )
+    location: Mapped[Location] = relationship(
+        foreign_keys=[location_id],
+        primaryjoin="and_(Appointment.tenant_id == Location.tenant_id, "
+        "Appointment.location_id == Location.id)",
+        viewonly=True,
+    )
+    slot: Mapped[Slot] = relationship(
+        foreign_keys=[slot_id],
+        primaryjoin="and_(Appointment.tenant_id == Slot.tenant_id, "
+        "Appointment.slot_id == Slot.id)",
+        viewonly=True,
+    )
+
+
+class IdempotencyRecord(TimestampMixin, Base):
+    """Committed request fingerprint and response for idempotent operations."""
+
+    __tablename__ = "idempotency_record"
+    __table_args__ = (
+        UniqueConstraint(
+            "tenant_id",
+            "operation",
+            "key",
+            name="uq_idempotency_tenant_operation_key",
+        ),
+        CheckConstraint(
+            "(response_status IS NULL AND response_body IS NULL) OR "
+            "(response_status BETWEEN 100 AND 599 AND response_body IS NOT NULL)",
+            name="ck_idempotency_response_complete",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id"], ["tenant.id"], name="fk_idempotency_tenant"
+        ),
+        Index("ix_idempotency_tenant_operation", "tenant_id", "operation"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid(as_uuid=True), nullable=False)
+    operation: Mapped[str] = mapped_column(String(100), nullable=False)
+    key: Mapped[str] = mapped_column(String(200), nullable=False)
+    request_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    response_status: Mapped[int | None] = mapped_column(nullable=True)
+    response_body: Mapped[dict | None] = mapped_column(JSON, nullable=True)

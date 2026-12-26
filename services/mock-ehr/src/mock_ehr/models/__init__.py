@@ -1,6 +1,8 @@
 """SQLAlchemy models for the independent Mock EHR."""
 
 from mock_ehr.models.resources import (
+    Appointment,
+    IdempotencyRecord,
     Location,
     Organization,
     Patient,
@@ -12,6 +14,8 @@ from mock_ehr.models.resources import (
 )
 
 __all__ = [
+    "Appointment",
+    "IdempotencyRecord",
     "Tenant",
     "Organization",
     "Patient",

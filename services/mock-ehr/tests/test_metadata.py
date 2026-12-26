@@ -28,6 +28,7 @@ def test_capability_statement_fields(client: TestClient) -> None:
         "Location",
         "Schedule",
         "Slot",
+        "Appointment",
     }
 
     schedule_searches = next(
@@ -55,3 +56,9 @@ def test_capability_statement_fields(client: TestClient) -> None:
         parameter for parameter in slot_searches if parameter["name"] == "schedule"
     )
     assert schedule_parameter["target"] == ["Schedule"]
+    appointment_interactions = next(
+        resource["interaction"]
+        for resource in rest[0]["resource"]
+        if resource["type"] == "Appointment"
+    )
+    assert {item["code"] for item in appointment_interactions} == {"read", "create"}

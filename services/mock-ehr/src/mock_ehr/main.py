@@ -1,10 +1,12 @@
 """FastAPI application entry point for the independent Mock EHR service."""
 
 from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from mock_ehr.api.router import router
 from mock_ehr.core.config import Settings, get_settings
+from mock_ehr.schemas.errors import operation_outcome
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -28,6 +30,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ):
             return JSONResponse(status_code=exc.status_code, content=exc.detail)
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+    @application.exception_handler(RequestValidationError)
+    async def fhir_validation_exception_handler(_, __: RequestValidationError):
+        return JSONResponse(
+            status_code=400,
+            content=operation_outcome(
+                "invalid",
+                "The FHIR request is malformed or does not meet the supported profile.",
+            ),
+            media_type="application/fhir+json",
+        )
 
     return application
 
