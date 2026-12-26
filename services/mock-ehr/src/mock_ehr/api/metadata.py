@@ -7,7 +7,7 @@ router = APIRouter(tags=["FHIR R4"])
 
 @router.get("/fhir/R4/metadata", summary="FHIR R4 capability statement")
 def metadata() -> dict[str, object]:
-    """Return capabilities for implemented Milestone 1 endpoints only."""
+    """Return capabilities for implemented FHIR read/search endpoints."""
     return {
         "resourceType": "CapabilityStatement",
         "status": "active",
@@ -20,10 +20,56 @@ def metadata() -> dict[str, object]:
                 "mode": "server",
                 "security": {
                     "description": (
-                        "Authentication is not implemented in Mock EHR Milestone 1."
+                        "Authentication is not implemented in this local simulator."
                     )
                 },
-                "resource": [],
+                "resource": [
+                    {
+                        "type": "Patient",
+                        "interaction": [{"code": "read"}, {"code": "search-type"}],
+                        "searchParam": [{"name": "identifier", "type": "token"}],
+                    },
+                    {
+                        "type": "Practitioner",
+                        "interaction": [{"code": "read"}, {"code": "search-type"}],
+                        "searchParam": [{"name": "identifier", "type": "token"}],
+                    },
+                    {
+                        "type": "Organization",
+                        "interaction": [{"code": "read"}],
+                    },
+                    {
+                        "type": "Location",
+                        "interaction": [{"code": "read"}, {"code": "search-type"}],
+                        "searchParam": [
+                            {"name": "status", "type": "token"},
+                            {"name": "name", "type": "string"},
+                        ],
+                    },
+                    {
+                        "type": "Schedule",
+                        "interaction": [{"code": "read"}, {"code": "search-type"}],
+                        "searchParam": [
+                            {
+                                "name": "actor",
+                                "type": "reference",
+                                "target": ["Practitioner", "Location"],
+                            }
+                        ],
+                    },
+                    {
+                        "type": "Slot",
+                        "interaction": [{"code": "read"}, {"code": "search-type"}],
+                        "searchParam": [
+                            {
+                                "name": "schedule",
+                                "type": "reference",
+                                "target": ["Schedule"],
+                            },
+                            {"name": "status", "type": "token"},
+                        ],
+                    },
+                ],
             }
         ],
     }

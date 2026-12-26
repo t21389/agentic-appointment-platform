@@ -7,6 +7,7 @@ from sqlalchemy import engine_from_config, pool
 
 from mock_ehr.core.config import get_settings
 from mock_ehr.core.database import Base, build_database_url, validate_database_target
+from mock_ehr.models import resources  # noqa: F401
 
 config = context.config
 

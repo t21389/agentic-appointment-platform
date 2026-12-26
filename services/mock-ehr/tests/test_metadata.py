@@ -19,4 +19,39 @@ def test_capability_statement_fields(client: TestClient) -> None:
     rest = statement["rest"]
     assert len(rest) == 1
     assert rest[0]["mode"] == "server"
-    assert rest[0]["resource"] == []
+
+    resource_types = {resource["type"] for resource in rest[0]["resource"]}
+    assert resource_types == {
+        "Patient",
+        "Practitioner",
+        "Organization",
+        "Location",
+        "Schedule",
+        "Slot",
+    }
+
+    schedule_searches = next(
+        resource["searchParam"]
+        for resource in rest[0]["resource"]
+        if resource["type"] == "Schedule"
+    )
+    slot_searches = next(
+        resource["searchParam"]
+        for resource in rest[0]["resource"]
+        if resource["type"] == "Slot"
+    )
+    assert {parameter["name"] for parameter in schedule_searches} == {"actor"}
+    assert {parameter["name"] for parameter in slot_searches} == {
+        "schedule",
+        "status",
+    }
+    assert schedule_searches[0]["type"] == "reference"
+    assert schedule_searches[0]["target"] == ["Practitioner", "Location"]
+    assert {parameter["name"]: parameter["type"] for parameter in slot_searches} == {
+        "schedule": "reference",
+        "status": "token",
+    }
+    schedule_parameter = next(
+        parameter for parameter in slot_searches if parameter["name"] == "schedule"
+    )
+    assert schedule_parameter["target"] == ["Schedule"]
