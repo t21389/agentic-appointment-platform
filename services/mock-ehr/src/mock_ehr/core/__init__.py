@@ -1,0 +1,1 @@
+"""Mock EHR shared infrastructure."""

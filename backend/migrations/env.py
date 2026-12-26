@@ -5,6 +5,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from app.core import model_registry  # noqa: F401  (registers ORM models)
 from app.core.config import get_settings
 from app.core.database import Base, build_database_url
 
