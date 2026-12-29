@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.core import model_registry  # noqa: F401  (registers ORM models)
+from app.core.config import get_settings
 from app.core.database import Base, get_db_session
 from app.main import app
-from app.core.config import get_settings
 
 
 @pytest.fixture
